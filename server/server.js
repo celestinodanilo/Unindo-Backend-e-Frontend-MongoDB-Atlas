@@ -11,10 +11,15 @@ const PORT = process.env.PORT;
 const app = express();
 const connectDB = require("./db");
 
+const pokemonRoutes = require("./routes/pokemonRoutes");
 
 app.use(cors());
 app.use(express.urlencoded({ extended: true}));
 app.use(express.json());
+
+app.use(express.static("public"));
+
+app.use("/api", pokemonRoutes);
 
 connectDB();
 
@@ -22,4 +27,3 @@ app.listen(PORT, () => {
     console.log(`Servidor rodando na porta ${PORT}`)
     console.log(process.env.cachorro);
 });
-
