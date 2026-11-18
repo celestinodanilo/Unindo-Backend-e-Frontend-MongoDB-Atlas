@@ -20,6 +20,7 @@
 <body>
   <h1>Pokedex</h1>
 
+
   <form id="formPokemon">
     <input type="text" id="name" placeholder="Nome" required />
     <input type="text" id="type" placeholder="Tipos (separe por vírgula)" required />
@@ -27,18 +28,23 @@
     <button type="submit" class="btn-add">Adicionar</button>
   </form>
 
+
   <div id="mensagem"></div>
+
 
   <div id="lista"></div>
 
   <script>
+
     const API = "/api/pokemon";
+
 
     function mostrarMensagem(texto, erro = false) {
       const el = document.getElementById("mensagem");
       el.textContent = texto;
       el.style.color = erro ? "#c62828" : "#2e7d32";
     }
+
 
     async function listarPokemons() {
       try {
@@ -56,6 +62,7 @@
         pokemons.forEach((p) => {
           const card = document.createElement("div");
           card.className = "card";
+
 
           const info = document.createElement("div");
           info.textContent = `${p.name} | Tipos: ${p.type.join(", ")} | Nível: ${p.level}`;
@@ -81,10 +88,12 @@
       }
     }
 
+
     document.getElementById("formPokemon").addEventListener("submit", async (e) => {
       e.preventDefault();
 
       const name = document.getElementById("name").value;
+   
       const type = document.getElementById("type").value
         .split(",")
         .map((t) => t.trim())
@@ -106,6 +115,7 @@
         mostrarMensagem("Erro ao adicionar Pokemon", true);
       }
     });
+
 
     async function aumentarNivel(id, nivelAtual) {
       try {
@@ -131,6 +141,7 @@
       }
     }
 
+  
     listarPokemons();
   </script>
 </body>

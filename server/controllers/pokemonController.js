@@ -1,3 +1,4 @@
+
 const Pokemon = require("../models/Pokemon");
 
 async function createPokemon(req, res) {
@@ -47,3 +48,4 @@ async function deletePokemon(req, res) {
 }
 
 module.exports = { listPokemon, createPokemon, updatePokemon, deletePokemon };
+
