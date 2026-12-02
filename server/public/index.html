@@ -1,148 +1,82 @@
+
 <!DOCTYPE html>
-<html lang="pt-BR">
+<html>
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Pokedex</title>
-  <style>
-    body { font-family: Arial, sans-serif; max-width: 700px; margin: 30px auto; padding: 0 16px; background: #f4f4f4; }
-    h1 { text-align: center; }
-    form, .card { background: #fff; padding: 16px; border-radius: 8px; box-shadow: 0 1px 4px rgba(0,0,0,.15); margin-bottom: 12px; }
-    input { padding: 8px; margin: 4px 4px 4px 0; }
-    button { padding: 8px 12px; cursor: pointer; border: none; border-radius: 4px; color: #fff; }
-    .btn-add { background: #2e7d32; }
-    .btn-edit { background: #1565c0; }
-    .btn-del { background: #c62828; }
-    .card { display: flex; justify-content: space-between; align-items: center; }
-    #mensagem { text-align: center; min-height: 20px; margin-bottom: 10px; }
-  </style>
+  <link rel="stylesheet" href="style.css">
 </head>
 <body>
+
   <h1>Pokedex</h1>
 
-
-  <form id="formPokemon">
-    <input type="text" id="name" placeholder="Nome" required />
-    <input type="text" id="type" placeholder="Tipos (separe por vírgula)" required />
-    <input type="number" id="level" placeholder="Nível" min="1" value="1" />
-    <button type="submit" class="btn-add">Adicionar</button>
+  <form id="form">
+    <input id="name" placeholder="Nome" required>
+    <input id="type" placeholder="Tipos" required>
+    <input id="level" type="number" value="1">
+    <button>Adicionar</button>
   </form>
 
-
-  <div id="mensagem"></div>
-
-
+  <p id="mensagem"></p>
   <div id="lista"></div>
 
   <script>
-
     const API = "/api/pokemon";
 
+    async function listar() {
+      const resposta = await fetch(API);
+      const pokemons = await resposta.json();
 
-    function mostrarMensagem(texto, erro = false) {
-      const el = document.getElementById("mensagem");
-      el.textContent = texto;
-      el.style.color = erro ? "#c62828" : "#2e7d32";
+      lista.innerHTML = "";
+
+      pokemons.forEach(p => {
+        lista.innerHTML += `
+          <p>
+            ${p.name} - ${p.type.join(", ")} - Nível: ${p.level}
+            <button onclick="aumentar('${p._id}', ${p.level})">Level +1</button>
+            <button onclick="deletar('${p._id}')">Deletar</button>
+          </p>
+        `;
+      });
     }
 
-
-    async function listarPokemons() {
-      try {
-        const resposta = await fetch(API);
-        const pokemons = await resposta.json();
-
-        const lista = document.getElementById("lista");
-        lista.innerHTML = "";
-
-        if (pokemons.length === 0) {
-          lista.textContent = "Nenhum Pokemon cadastrado.";
-          return;
-        }
-
-        pokemons.forEach((p) => {
-          const card = document.createElement("div");
-          card.className = "card";
-
-
-          const info = document.createElement("div");
-          info.textContent = `${p.name} | Tipos: ${p.type.join(", ")} | Nível: ${p.level}`;
-
-          const botoes = document.createElement("div");
-
-          const btnEdit = document.createElement("button");
-          btnEdit.className = "btn-edit";
-          btnEdit.textContent = "Level +1";
-          btnEdit.onclick = () => aumentarNivel(p._id, p.level);
-
-          const btnDel = document.createElement("button");
-          btnDel.className = "btn-del";
-          btnDel.textContent = "Deletar";
-          btnDel.onclick = () => deletarPokemon(p._id);
-
-          botoes.append(btnEdit, " ", btnDel);
-          card.append(info, botoes);
-          lista.appendChild(card);
-        });
-      } catch (erro) {
-        mostrarMensagem("Erro ao listar Pokemons", true);
-      }
-    }
-
-
-    document.getElementById("formPokemon").addEventListener("submit", async (e) => {
+    form.onsubmit = async (e) => {
       e.preventDefault();
 
-      const name = document.getElementById("name").value;
-   
-      const type = document.getElementById("type").value
-        .split(",")
-        .map((t) => t.trim())
-        .filter((t) => t);
-      const level = Number(document.getElementById("level").value) || 1;
+      await fetch(API, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: name.value,
+          type: type.value.split(",").map(t => t.trim()),
+          level: Number(level.value)
+        })
+      });
 
-      try {
-        const resposta = await fetch(API, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ name, type, level }),
-        });
-        if (!resposta.ok) throw new Error();
+      mensagem.innerText = "Pokemon adicionado!";
+      form.reset();
+      listar();
+    };
 
-        mostrarMensagem("Pokemon adicionado!");
-        e.target.reset();
-        listarPokemons();
-      } catch {
-        mostrarMensagem("Erro ao adicionar Pokemon", true);
-      }
-    });
+    async function aumentar(id, nivel) {
+      await fetch(`${API}/${id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ level: nivel + 1 })
+      });
 
-
-    async function aumentarNivel(id, nivelAtual) {
-      try {
-        await fetch(`${API}/${id}`, {
-          method: "PATCH",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ level: nivelAtual + 1 }),
-        });
-        listarPokemons();
-      } catch {
-        mostrarMensagem("Erro ao atualizar Pokemon", true);
-      }
+      listar();
     }
 
-    async function deletarPokemon(id) {
-      if (!confirm("Deseja deletar este Pokemon?")) return;
-      try {
-        await fetch(`${API}/${id}`, { method: "DELETE" });
-        mostrarMensagem("Pokemon deletado!");
-        listarPokemons();
-      } catch {
-        mostrarMensagem("Erro ao deletar Pokemon", true);
-      }
+    async function deletar(id) {
+      if (!confirm("Deletar Pokemon?")) return;
+
+      await fetch(`${API}/${id}`, { method: "DELETE" });
+
+      listar();
     }
 
-  
-    listarPokemons();
+    listar();
   </script>
+
 </body>
 </html>
